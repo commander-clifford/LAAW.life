@@ -71,7 +71,7 @@ for (const width of [320, 393, 1440]) for (const appearance of ["light", "dark"]
         expect(after[region].height, region).toBeCloseTo(before[region].height, 0);
       }
       await expect(page.getByRole("searchbox", { name: "Search events" })).toBeEnabled();
-      await expect(page.getByRole("searchbox", { name: "Search events" })).toHaveAttribute("placeholder", "Search events");
+      await expect(page.getByRole("searchbox", { name: "Search events" })).toHaveAttribute("placeholder", "Search events, hosts or food trucks");
     } finally { release(); }
   });
 }

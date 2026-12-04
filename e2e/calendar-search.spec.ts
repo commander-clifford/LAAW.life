@@ -5,11 +5,11 @@ test("search finds current downloaded events and clears using the keyboard", asy
   const input = page.getByRole("searchbox", { name: "Search events" });
   await expect(input).toBeVisible();
   await input.fill("not-an-event-6cc782");
-  await expect(page.getByText("0 matching events.")).toBeVisible();
-  await expect(page.getByText(/No events match/)).toBeVisible();
+  await expect(page.getByText("0 matching listings · 0 dates")).toBeVisible();
+  await expect(page.getByText(/No matches for/)).toBeVisible();
   await page.getByRole("button", { name: "Clear search" }).click();
   await expect(input).toHaveValue("");
-  await expect(page.getByRole("status").filter({ hasText: /matching events/ })).toHaveCount(0);
+  await expect(page.getByRole("status").filter({ hasText: /matching listings?/ })).toHaveCount(0);
 });
 
 for (const width of [390, 1280]) {
@@ -30,10 +30,14 @@ for (const width of [390, 1280]) {
     await page.goto("ivy/");
     const input = page.getByRole("searchbox", { name: "Search events" });
     await input.fill("SEAHAWKS football");
-    await expect(page.getByText("70 matching events.")).toBeVisible();
-    const results = page.locator("section[aria-labelledby]").filter({ has: input }).locator("ol > li");
-    await expect(results).toHaveCount(50);
-    await page.getByRole("button", { name: /Show more events/ }).click();
+    await expect(page.getByText("70 matching listings · 70 dates")).toBeVisible();
+    const results = page.locator("section[aria-labelledby]").filter({ has: input }).locator("ul[aria-label=\"Matching listings\"] > li");
+    await expect(results).toHaveCount(20);
+    await page.getByRole("button", { name: /Show more listings/ }).click();
+    await expect(results).toHaveCount(40);
+    await page.getByRole("button", { name: /Show more listings/ }).click();
+    await expect(results).toHaveCount(60);
+    await page.getByRole("button", { name: /Show more listings/ }).click();
     await expect(results).toHaveCount(70);
     await results.first().getByText("Event details").click();
     await expect(results.first().getByText(/<img src=x/)).toBeVisible();
@@ -59,3 +63,33 @@ for (const width of [320, 393, 600, 1440]) {
     }
   });
 }
+
+test("known recurring host shows one listing with upcoming and newest-first past dates",async({page})=>{
+  const {readFileSync}=await import("node:fs");
+  const agendas=JSON.parse(readFileSync(new URL("../.calendar-data/agendas.json",import.meta.url),"utf8"));
+  const source=agendas["ivy-station"];
+  const now=new Date(Date.parse(source.generatedAt)+2000);
+  const generatedAt=new Date(Date.parse(source.generatedAt)+1000).toISOString();
+  const rows=[-14,-7,7,14].map((offset,index)=>{
+    const start=new Date(now.getTime()+offset*86400000);
+    return {id:`series-fixture-${index}`,title:"@Luckyguesstrivia",sourceName:"Search fixture",location:null,allDay:false,start:start.toISOString(),end:new Date(start.getTime()+7200000).toISOString(),dateKeys:[start.toISOString().slice(0,10)]};
+  });
+  await page.clock.setFixedTime(now);
+  await page.route("**/calendar-data/agendas.json",route=>route.fulfill({json:{...agendas,"ivy-station":{...source,generatedAt,events:rows}}}));
+  await page.goto("ivy/");
+  const input=page.getByRole("searchbox",{name:"Search events"});
+  await input.fill("lucky guess");
+  const results=page.getByRole("list",{name:"Matching listings"});
+  await expect(results.locator(":scope > li")).toHaveCount(1);
+  await expect(results.getByRole("heading",{name:"Lucky Guess Trivia"})).toBeVisible();
+  await expect(page.getByText("1 matching listing · 4 dates")).toBeVisible();
+  await expect(results.locator("time:visible")).toHaveCount(2);
+  await page.getByRole("button",{name:"Past",exact:true}).click();
+  await expect(page.getByText("1 matching listing · 2 dates")).toBeVisible();
+  await expect(results.locator("time").first()).toHaveAttribute("datetime",rows[1].start);
+  await expect(results.locator("time").last()).toHaveAttribute("datetime",rows[0].start);
+  await page.getByRole("button",{name:"Upcoming",exact:true}).click();
+  await expect(results.locator("time").first()).toHaveAttribute("datetime",rows[2].start);
+  await input.press("Escape");
+  await expect(input).toBeFocused();await expect(input).toHaveValue("");
+});

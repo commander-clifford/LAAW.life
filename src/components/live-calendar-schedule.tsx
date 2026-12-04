@@ -294,7 +294,7 @@ export function LiveCalendarSchedule({
           </p>
         </DayCardCarousel>
       </div>
-      <CalendarEventSearch agenda={currentAgenda} loading={currentDateKey === null} />
+      <CalendarEventSearch agenda={currentAgenda} loading={currentDateKey === null} locationName={locationName} now={currentTimestamp} />
     </>
   );
 }

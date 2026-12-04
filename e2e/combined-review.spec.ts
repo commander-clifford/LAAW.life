@@ -54,8 +54,8 @@ for (const width of [393, 1280]) {
     await expect(layer).toHaveAttribute("data-scroll-progress", /^0(?:\.0+)?$/);
     const input = page.getByRole("searchbox", { name: "Search events" });
     await input.fill("trivia");
-    await expect(page.getByText(/\d+ matching events\./)).toBeVisible();
-    await expect(page.locator("section").filter({ has: input }).locator("ol > li")).not.toHaveCount(0);
+    await expect(page.getByText(/\d+ matching listings? ·/)).toBeVisible();
+    await expect(page.locator("section").filter({ has: input }).locator("ul[aria-label=\"Matching listings\"] > li")).not.toHaveCount(0);
     if (width === 393 && screenshotDirectory) {
       await page.screenshot({ path: join(screenshotDirectory, "candidate-search.png"), fullPage: false });
     }

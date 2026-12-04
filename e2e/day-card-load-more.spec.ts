@@ -97,7 +97,7 @@ for (const coverage of [13, 14]) {
     const dateLabel = (dateKey: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" })
       .format(new Date(`${dateKey}T12:00:00Z`));
     await expect(page.locator('p[id$="-range"]')).toHaveText(
-      `Search past and upcoming events from ${dateLabel(today)} through ${dateLabel(addDaysToDateKey(today, coverage - 1))}.`,
+      `Search Ivy Station events from ${dateLabel(today)} through ${dateLabel(addDaysToDateKey(today, coverage - 1))}.`,
     );
     if (coverage === 13) {
       await expect(carousel.locator(".day-card-more")).toHaveCount(0);

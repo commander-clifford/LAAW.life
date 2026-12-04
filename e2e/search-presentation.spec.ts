@@ -8,7 +8,7 @@ const directory = process.env.REVIEW_SCREENSHOT_DIR;
 const source = JSON.parse(readFileSync(new URL("../.calendar-data/agendas.json", import.meta.url), "utf8"))["ivy-station"];
 const dates = [...new Set<string>([...source.availableDateKeys, ...source.events.flatMap((event: { dateKeys: string[] }) => event.dateKeys)])].sort();
 const format = (date: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
-const coverage = `Search past and upcoming events from ${format(dates[0])} through ${format(dates.at(-1)!)}.`;
+const coverage = `Search Ivy Station events from ${format(dates[0])} through ${format(dates.at(-1)!)}.`;
 
 for (const width of [320, 1280]) for (const appearance of ["light", "dark"] as const) {
   test(`borderless search container and centered coverage stay readable at ${width}px ${appearance}`, async ({ page }) => {
@@ -22,7 +22,7 @@ for (const width of [320, 1280]) for (const appearance of ["light", "dark"] as c
     const container = section.locator(".card.card-borderless");
     await expect(input).toBeVisible();
     await expect(input).toHaveAccessibleName("Search events");
-    await expect(input).toHaveAttribute("placeholder", "Search events");
+    await expect(input).toHaveAttribute("placeholder", "Search events, hosts or food trucks");
     await expect(input).toHaveAccessibleDescription(coverage);
     await expect(note).toBeVisible();
     await expect(note).toHaveCSS("text-align", "center");
@@ -86,7 +86,7 @@ for (const width of [320, 1280]) for (const appearance of ["light", "dark"] as c
     await expect(input).toBeFocused();
     await expect(input).not.toHaveCSS("box-shadow", "none");
     await input.fill("trivia");
-    await expect(page.getByText(/\d+ matching events\./)).toBeVisible();
+    await expect(page.getByText(/\d+ matching listings? ·/)).toBeVisible();
     const index = await page.locator(".day-carousel").getAttribute("data-active-index");
     await input.press("ArrowLeft"); await input.press("ArrowRight");
     await expect(input).toBeFocused();
@@ -109,7 +109,7 @@ test.describe("touch search", () => {
     const input = page.getByRole("searchbox", { name: "Search events" });
     const note = page.getByText(coverage, { exact: true });
     await input.tap(); await input.fill("trivia");
-    await expect(page.getByText(/\d+ matching events\./)).toBeVisible();
+    await expect(page.getByText(/\d+ matching listings? ·/)).toBeVisible();
     await expect(note).toBeVisible();
     await page.getByRole("button", { name: "Clear search", exact: true }).tap();
     await expect(input).toHaveValue("");

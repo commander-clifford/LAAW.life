@@ -49,7 +49,7 @@ for (const width of [320, 1280]) {
         await page.getByRole("button", { name: /^Return to Today/ }).click();
         await expect(page.locator(".location-today-control")).toHaveCSS("opacity", "0");
         await page.getByRole("searchbox", { name: "Search events" }).fill("trivia");
-        await expect(page.getByText(/\d+ matching events\./)).toBeVisible();
+        await expect(page.getByText(/\d+ matching listings? ·/)).toBeVisible();
         await audit(page, info, "search-results");
         await page.getByRole("button", { name: "Clear search" }).click();
         await page.getByRole("searchbox", { name: "Search events" }).fill("no-matching-review-example");
