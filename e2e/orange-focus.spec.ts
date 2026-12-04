@@ -24,7 +24,8 @@ for (const appearance of ["light", "dark"] as const) {
     await focus(input);
     await expect(input).toHaveCSS("border-top-width", "0px");
     await input.fill("trivia");
-    await focus(page.getByRole("list", { name: "Matching calendar events", exact: true }));
+    await focus(page.getByRole("list", { name: "Matching listings", exact: true }));
+    await focus(page.getByRole("button", { name: "Upcoming", exact: true }));
     await focus(page.getByRole("button", { name: "Clear search", exact: true }));
     await page.getByRole("button", { name: "Clear search", exact: true }).click();
     await page.keyboard.press("Tab");

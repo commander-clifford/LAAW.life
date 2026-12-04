@@ -78,7 +78,7 @@ for (const width of [320, 1280]) {
       await expect(page.locator("[data-calendar-source-legend]")).toHaveCount(0);
 
       await page.getByRole("searchbox", { name: "Search events" }).fill("fixture");
-      const results = page.getByRole("list", { name: "Matching calendar events" }).locator("li");
+      const results = page.getByRole("list", { name: "Matching listings" }).locator(":scope > li");
       await expect(results).toHaveCount(3);
       await expect(results.locator("h3 > span[aria-hidden='true']")).toHaveCount(3);
       for (const [index, event] of events.slice(1).entries()) {
@@ -112,7 +112,7 @@ test("unknown fixture sources stay uncolored even when Ivy has verified colors",
   await expect(card.locator(".day-card-event-source-dot")).toHaveCount(0);
   await expect(page.locator("[data-calendar-source-legend]")).toHaveCount(0);
   await page.getByRole("searchbox", { name: "Search events" }).fill("Community event");
-  await expect(page.getByRole("list", { name: "Matching calendar events" }).locator("h3 > span[aria-hidden='true']")).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "Matching listings" }).locator("h3 > span[aria-hidden='true']")).toHaveCount(0);
 });
 
 for (const [route, locationId, name] of [
@@ -160,7 +160,7 @@ for (const [route, locationId, name] of [
         await expect(page.locator("[data-calendar-source-legend]")).toHaveCount(0);
         const input = page.getByRole("searchbox", { name: "Search events" });
         await input.fill("Vivace");
-        const resultDot = page.getByRole("list", { name: "Matching calendar events" }).locator("h3 > span[aria-hidden='true']");
+        const resultDot = page.getByRole("list", { name: "Matching listings" }).locator("h3 > span[aria-hidden='true']");
         await expect(resultDot).toHaveCount(1);
         await expectSourceDot(resultDot, venue.color);
         await expect(page.getByText("Calendar colors", { exact: true })).toHaveCount(0);

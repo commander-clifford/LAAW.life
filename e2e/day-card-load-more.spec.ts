@@ -10,13 +10,29 @@ for (const width of [320, 393, 1440]) {
   test(`a borderless card adds full weeks and preserves navigation at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: width < 600 ? "reduce" : "no-preference" });
-    await page.clock.setFixedTime(new Date(`${today}T19:00:00Z`));
+    // Test the exact 35-day end boundary independently of the changing public feed.
+    const bundled = agendas["ivy-station"];
+    const nextGenerated = Date.parse(bundled.generatedAt) + 1000;
+    await page.clock.setFixedTime(new Date(nextGenerated + 1000));
+    const availableDates = Array.from({ length: 35 }, (_, index) => addDaysToDateKey(today, index));
+    const dateSet = new Set(availableDates);
+    const fixture = { ...bundled, generatedAt: new Date(nextGenerated).toISOString(),
+      availableDateKeys: availableDates,
+      events: bundled.events.filter(event => event.dateKeys.every(date => dateSet.has(date))),
+    };
+    await page.route("**/calendar-data/agendas.json*", route => route.fulfill({ json: { ...agendas, "ivy-station": fixture } }));
     await page.goto("ivy/");
     const carousel = page.locator(".day-carousel");
     const cards = carousel.locator("[data-day-card]");
     const moreCard = carousel.locator(".day-card-more");
     const viewport = carousel.locator(".day-carousel-viewport");
     await expect(cards).toHaveCount(7);
+    // Ensure the exact 35-day fixture is accepted before testing its terminal boundary.
+    const dateLabel = (dateKey: string) => new Intl.DateTimeFormat("en-US", { dateStyle: "long", timeZone: "UTC" })
+      .format(new Date(`${dateKey}T12:00:00Z`));
+    await expect(page.locator('p[id$="-range"]')).toHaveText(
+      `Search Ivy Station events from ${dateLabel(today)} through ${dateLabel(addDaysToDateKey(today, 34))}.`,
+    );
     await expect(moreCard).toHaveCount(1);
     await expect(carousel.locator("[data-carousel-item]")).toHaveCount(8);
     await expect(moreCard).toHaveCSS("border-top-width", "0px");

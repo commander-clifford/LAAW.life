@@ -45,10 +45,22 @@ for (const width of [320, 1280]) {
     await input.press("ArrowLeft"); await input.press("ArrowRight");
     await expect(input).toBeFocused();
     await expect(carousel).toHaveAttribute("data-active-index", "1");
-    const results = page.getByRole("list", { name: "Matching calendar events" });
+    const results = page.getByRole("list", { name: "Matching listings" });
+    const history = results.getByText(/past dates · newest first/);
+    await history.focus();
+    await history.press("Enter");
+    await expect(history.locator("..")).toHaveAttribute("open", "");
+    const more = results.getByText(/Show \d+ more past dates/);
+    await more.focus();
+    await more.press("Enter");
+    await expect(more.locator("..")).toHaveAttribute("open", "");
     await results.focus();
+    await expect(results).toBeFocused();
+    const before = await page.evaluate(() => window.scrollY);
     await page.keyboard.press("End");
-    await expect.poll(() => results.evaluate(element => element.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+    await expect(carousel).toHaveAttribute("data-active-index", "1");
+    await expect(results).toBeFocused();
     await page.getByRole("button", { name: "Clear search" }).click();
     if (reviewComparison) {
     await page.getByRole("button", { name: "Preview controls", exact: true }).click();
