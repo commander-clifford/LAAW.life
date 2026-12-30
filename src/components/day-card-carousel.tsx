@@ -124,6 +124,7 @@ export function DayCardCarousel({
   returnToTodayRequest,
 }: DayCardCarouselProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
+  const paginationRef = useRef<HTMLDivElement>(null);
   const activeIndexRef = useRef(0);
   const handledReturnToTodayRequestRef = useRef(0);
   const previousCurrentDateKeyRef = useRef<string | null>(null);
@@ -334,7 +335,7 @@ export function DayCardCarousel({
     }
   }, [dayCardDates, hasMoreDays]);
 
-  const updateTodayControlMotion = useCallback((viewport: HTMLDivElement) => {
+  const updateCarouselMotion = useCallback((viewport: HTMLDivElement) => {
     const cards = viewport.querySelectorAll<HTMLElement>("[data-day-card]");
     const todayCard = cards.item(0);
     const tomorrowCard = cards.item(1);
@@ -356,20 +357,24 @@ export function DayCardCarousel({
     const todayCenter = todayRect.left + todayRect.width / 2;
     const tomorrowCenter = tomorrowRect.left + tomorrowRect.width / 2;
     const snapDistance = tomorrowCenter - todayCenter;
-    const rawProgress = snapDistance > 0
-      ? Math.min(Math.max((viewportCenter - todayCenter) / snapDistance, 0), 1)
+    // The date stops at Tomorrow. The dots follow every equal-width snap interval.
+    const rawPosition = snapDistance > 0
+      ? clampDayIndex((viewportCenter - todayCenter) / snapDistance, itemCount)
       : 0;
-    const progress = rawProgress < 0.005
-      ? 0
-      : rawProgress > 0.995
-        ? 1
-        : rawProgress;
-
+    const nearest = Math.round(rawPosition);
+    const position = Math.abs(rawPosition - nearest) < 0.005 ? nearest : rawPosition;
     onTodayControlMotion({
       direction: todayControlDirectionRef.current,
-      progress,
+      progress: Math.min(position, 1),
     });
-  }, [onTodayControlMotion]);
+
+    // Only the two neighboring dots share the highlight. Keep aria-current discrete.
+    paginationRef.current?.querySelectorAll<HTMLButtonElement>("button").forEach((dot, index) => {
+      const weight = Math.max(0, 1 - Math.abs(position - index));
+      dot.style.setProperty("--dot-weight", String(weight));
+      dot.toggleAttribute("data-centered", weight === 1);
+    });
+  }, [itemCount, onTodayControlMotion]);
 
   const handleScroll = useCallback((event: ReactUIEvent<HTMLDivElement>) => {
     const viewport = event.currentTarget;
@@ -377,11 +382,11 @@ export function DayCardCarousel({
       window.cancelAnimationFrame(scrollFrameRef.current);
     }
     scrollFrameRef.current = window.requestAnimationFrame(() => {
-      updateTodayControlMotion(viewport);
+      updateCarouselMotion(viewport);
       updateActiveCard(viewport);
       scrollFrameRef.current = null;
     });
-  }, [updateActiveCard, updateTodayControlMotion]);
+  }, [updateActiveCard, updateCarouselMotion]);
 
   const handlePointerDown = useCallback((
     event: ReactPointerEvent<HTMLDivElement>,
@@ -612,8 +617,8 @@ export function DayCardCarousel({
     const viewport = viewportRef.current;
     if (!viewport || currentDateKey === null) return;
     previousScrollLeftRef.current = viewport.scrollLeft;
-    updateTodayControlMotion(viewport);
-  }, [currentDateKey, updateTodayControlMotion]);
+    updateCarouselMotion(viewport);
+  }, [currentDateKey, updateCarouselMotion]);
 
   useEffect(() => {
     if (
@@ -657,14 +662,14 @@ export function DayCardCarousel({
         const targetIndex = activeIndexRef.current;
         programmaticTargetIndexRef.current = targetIndex;
         positionViewport(targetIndex, "auto");
-        updateTodayControlMotion(viewport);
+        updateCarouselMotion(viewport);
         resizeTimerRef.current = null;
       }, 100);
     };
     window.addEventListener("resize", handleResize);
 
     return () => window.removeEventListener("resize", handleResize);
-  }, [currentDateKey, positionViewport, updateTodayControlMotion]);
+  }, [currentDateKey, positionViewport, updateCarouselMotion]);
 
   useEffect(() => {
     if (currentDateKey === null) return;
@@ -701,8 +706,8 @@ export function DayCardCarousel({
     pendingLoadedIndexRef.current = null;
     positionViewport(nextIndex, "instant");
     viewportRef.current?.focus({ preventScroll: true });
-    if (viewportRef.current) updateTodayControlMotion(viewportRef.current);
-  }, [positionViewport, updateTodayControlMotion, visibleDayCount]);
+    if (viewportRef.current) updateCarouselMotion(viewportRef.current);
+  }, [positionViewport, updateCarouselMotion, visibleDayCount]);
 
   if (currentDateKey === null) {
     return (
@@ -843,7 +848,7 @@ export function DayCardCarousel({
         </button>
       </div>
 
-      <div className="day-carousel-pagination" role="group" aria-label="Choose a day">
+      <div ref={paginationRef} className="day-carousel-pagination" role="group" aria-label="Choose a day">
         {dayCardDates.map(({ dateKey, relativeLabel }, index) => (
           <button
             className="day-carousel-dot"
