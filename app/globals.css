@@ -906,7 +906,8 @@ a {
 :root[data-motion="reduce"] .schedule-loading-surface::after { animation: none; opacity: 0; }
 
 .day-carousel-dot {
-  inline-size: 1.5rem;
+  --dot-weight: 0;
+  inline-size: calc(1.5rem + 1rem * var(--dot-weight));
   min-width: 1.5rem;
   min-height: 2.75rem;
   padding: 0;
@@ -919,27 +920,18 @@ a {
   touch-action: manipulation;
 }
 
-.day-carousel-dot > span {
-  width: 0.375rem;
-  height: 0.375rem;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.72;
-  transition: width 160ms ease, height 160ms ease, opacity 160ms ease;
-}
+/* Initial state before the first scroll measurement. */
+.day-carousel-dot[aria-current="true"] { --dot-weight: 1; }
 
-.day-carousel-dot[aria-current="true"] > span {
-  width: 1.5rem;
+.day-carousel-dot > span {
+  width: calc(0.375rem + 1.125rem * var(--dot-weight));
   height: 0.375rem;
   border-radius: var(--card-radius);
-  background: var(--text);
-  opacity: 1;
+  background: color-mix(in srgb, var(--text) calc(100% * var(--dot-weight)), currentColor);
+  opacity: calc(0.72 + 0.28 * var(--dot-weight));
 }
 
-.day-carousel-dot[aria-current="true"] {
-  inline-size: 2.5rem;
-  min-width: 2.5rem;
-}
+.day-carousel-dot[data-centered] > span { background: var(--text); }
 
 .day-carousel-dot:focus-visible { outline: none; }
 .day-carousel-dot:focus-visible > span {
@@ -1395,11 +1387,6 @@ a {
     width: 100%;
     margin-inline: 0;
   }
-
-  .day-carousel-viewport {
-    touch-action: pan-y pinch-zoom;
-  }
-
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 44rem) {
@@ -1459,8 +1446,7 @@ a {
 
 @media (prefers-reduced-motion: reduce) {
   .day-card,
-  .day-card-schedule-fade,
-  .day-carousel-dot > span {
+  .day-card-schedule-fade {
     transition: none;
   }
 }
@@ -1536,8 +1522,7 @@ a {
 }
 .motion-control { margin-block-start: 1rem; }
 :root[data-motion="reduce"] .day-card,
-:root[data-motion="reduce"] .day-card-schedule-fade,
-:root[data-motion="reduce"] .day-carousel-dot > span { transition: none; }
+:root[data-motion="reduce"] .day-card-schedule-fade { transition: none; }
 
 .site-main:focus-visible { outline: none; box-shadow: none; }
 .site-main:focus-visible .location-page-heading { text-decoration: underline; text-decoration-color: var(--focus-color); text-underline-offset: .2em; }
